@@ -43,7 +43,7 @@ S = [
       "replies wait more than 48 hours, new emails stop until you answer them."),
     P("What is automatic and what is not", h2),
     P("First emails and follow-ups are sent the next morning unless you delete the draft. Answers, thank-you notes and updates "
-      "are never sent for you. If you said no to automatic sending during setup, nothing is."),
+      "are never sent for you. Those are drafts for you to read, change and send."),
     P("The app must be open and the computer awake. If it was off, the run starts when you next open the app."),
     PageBreak(),
     P("How each email is built", h1),
@@ -85,7 +85,7 @@ S = [
             ["target_cities, target_firms", "4 cities, all firms", "Who it looks for. The list of firms is in firms.json."],
             ["free_hours, trips", "Your answers", "When and where you can talk."],
             ["follow_up_days", "4, 8", "Days before each follow-up. One number means one follow-up."],
-            ["auto_send", "Your answer", "true sends the next morning. false leaves every draft to you."],
+            ["auto_send", "true", "true sends the next morning. false leaves every draft to you."],
             ["max_per_office_per_week", "2", "Stops you writing to half an office at once."],
             ["bounce_stop_percent", "3", "Stops sending when too many addresses are wrong."],
             ["use_firm_pattern", "true", "Builds an address from the firm's usual format when lookups run out. false is safer and slower."]],

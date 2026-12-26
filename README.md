@@ -23,7 +23,7 @@ already answers. `tools/run.py doctor` always shows what is still missing, so ru
 **During setup**
 - Never ask for a password or key in chat. The user signs in and types keys into the file themselves.
 - Everything personal goes in `my/`, which git ignores.
-- Send no email. Make test drafts only.
+- Email nobody except the user. Tests go to their own address.
 - If a step fails, say so and offer the next best option.
 
 **1. Copy it.** If this is not Claude Code, tell the user to paste the link in the Code tab. Ask if they use Windows or a Mac.
@@ -78,6 +78,10 @@ Then test it. Have them send that address an email from another account and repl
 `in:inbox newer_than:1d`, `max_results` 5 and `include_payload` false. The result must show the text, thread id and date. If it
 does not, find the options that do and correct step 2 of `prompts/daily.md`.
 
+Test sending too, because the routine sends by itself. Create a draft to their own address with `GMAIL_CREATE_EMAIL_DRAFT`, send
+it with `GMAIL_SEND_DRAFT`, and have them confirm it arrived. Then send a reply in the same thread the same way, using its
+`thread_id` and no subject, and check it lands in that thread. If either fails, leave `auto_send` false and say so.
+
 **6. Lead tools.** Open each signup page and wait. Open `my/keys.env` in Notepad or TextEdit for them. They paste each key
 after its `=` and save.
 - **Firecrawl** finds people. Needed.
@@ -93,12 +97,17 @@ Write 3 emails and check them with `tools/run.py check --test -`. That addresses
 Create those drafts in Gmail and do not run `save`. Ask what sounds wrong, save it in `my/voice.md`, and repeat until they are
 happy. Then ask them to delete the TEST drafts.
 
-**8. Routines.** Explain that first emails and follow-ups go out at the next morning's run unless they delete the draft, and
-that replies always wait for them. Ask for a clear yes, then set `auto_send` to true. On a no, leave it false. Ask what time
+**8. Routines.** Automatic sending is the standard. If the send test in step 5 passed, set `auto_send` to true, and tell them:
+first emails and follow-ups are sent by themselves at the next morning's run, unless they delete the draft. Answers to replies
+are only drafts, for them to read, change and send. Leave it false only if they ask for that. Ask what time
 they want it to run, and whether to use Sonnet, which uses less of their plan. Run `tools/run.py routines 08:30` with their
-time. It prints both routines with the right folder and Python command. Create each one as a scheduled task exactly as printed, and
-set its model to Sonnet if they chose it.
-If you cannot create tasks, walk them through the app's scheduled tasks page.
+time. It prints both routines, daily and weekly, with the right folder and Python command.
+
+**Create both yourself. Do not ask the user to set them up.** Use the desktop app's scheduled tasks tool
+(`mcp__scheduled-tasks__create_scheduled_task`, found with ToolSearch if it is not loaded). Copy each one exactly as printed, and
+set its model to Sonnet if they chose it. If a routine with that name exists, update it, so there are never two. Then list the
+scheduled tasks and show the user both, with their next run times. Only if the tool is missing, walk them through the app's
+scheduled tasks page.
 
 Then have them press Run now on the daily one. This is a real first run: it writes up to 5 drafts for them to check, and sends
 none, because drafts wait at least 15 hours. Have them choose "always allow" for the script and Composio, so it does not stop
@@ -118,6 +127,7 @@ Finish by telling them what happens tomorrow and that `my/TODAY.md` is the file 
 | "What's waiting?" | Opens `my/TODAY.md` |
 | "Make number 2 shorter" | Rewrites the Gmail draft, keeping to RULES.md |
 | "Don't contact Sam" | `block` |
+| "Stop sending automatically" | Sets `auto_send` to false. Drafts are still written |
 | "I'm in Manila from 20 June to 15 August" | `trip` |
 | "I'm free on Tuesday evenings now" | Changes `free_hours` |
 | "I have a chat with Sam on Friday" | `mark ID chat DATE`, then writes a brief |
