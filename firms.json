@@ -1,0 +1,14 @@
+[
+ {"name": "McKinsey", "search": "McKinsey & Company", "domain": "mckinsey.com", "aliases": [], "titles": ["Business Analyst", "Associate", "Consultant"]},
+ {"name": "BCG", "search": "Boston Consulting Group", "domain": "bcg.com", "aliases": ["bcg"], "titles": ["Associate", "Consultant", "Senior Associate"]},
+ {"name": "Bain", "search": "Bain & Company", "domain": "bain.com", "aliases": ["@ bain", "at bain"], "titles": ["Associate Consultant", "Senior Associate Consultant", "Consultant"]},
+ {"name": "Oliver Wyman", "search": "Oliver Wyman", "domain": "oliverwyman.com", "aliases": [], "titles": ["Consultant", "Associate", "Analyst"]},
+ {"name": "Kearney", "search": "Kearney", "domain": "kearney.com", "aliases": [], "titles": ["Business Analyst", "Associate", "Consultant"]},
+ {"name": "L.E.K.", "search": "L.E.K. Consulting", "domain": "lek.com", "aliases": ["lek consulting"], "titles": ["Associate", "Associate Consultant", "Consultant"]},
+ {"name": "Strategy&", "search": "Strategy&", "domain": "strategyand.pwc.com", "aliases": ["pwc strategy"], "titles": ["Associate", "Senior Associate", "Consultant"]},
+ {"name": "EY-Parthenon", "search": "EY-Parthenon", "domain": "parthenon.ey.com", "aliases": ["ey parthenon"], "titles": ["Associate", "Consultant", "Senior Associate"]},
+ {"name": "Deloitte", "search": "Deloitte Consulting", "domain": "deloitte.com", "aliases": ["deloitte"], "titles": ["Business Analyst", "Consultant", "Analyst"]},
+ {"name": "Accenture Strategy", "search": "Accenture Strategy", "domain": "accenture.com", "aliases": ["accenture"], "titles": ["Analyst", "Consultant", "Associate"]},
+ {"name": "ZS", "search": "ZS Associates", "domain": "zs.com", "aliases": ["at zs", "@ zs"], "titles": ["Associate", "Business Analyst", "Consultant"]},
+ {"name": "Simon-Kucher", "search": "Simon-Kucher", "domain": "simon-kucher.com", "aliases": ["simon kucher"], "titles": ["Consultant", "Associate", "Analyst"]}
+]
