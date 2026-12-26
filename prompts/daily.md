@@ -4,7 +4,8 @@ Aim for about 8 tool calls. Do not explore, re-read files or explain between ste
 the Python command saved in the task. GMAIL means `COMPOSIO_MULTI_EXECUTE_TOOL` on the `account` that step 1 prints. Pass that
 account every time. **Never send anything before step 3 has printed its SEND list.**
 
-1. `cat RULES.md my/profile.md my/voice.md && PY tools/run.py start`
+1. `pip install -q -r requirements.txt; PY tools/run.py sync && cat RULES.md my/profile.md my/voice.md && PY tools/run.py start`
+   If sync says NOT SAVED, stop and send nothing.
 2. In one GMAIL call, run `GMAIL_FETCH_EMAILS` for every item in `searches`, with its `query` and `max_results`, and with
    `include_payload` false. With no searches, skip this and send empty lists in step 3.
 3. Record what came back. Allow 10 minutes, because free search tools are slow.
@@ -45,7 +46,8 @@ account every time. **Never send anything before step 3 has printed its SEND lis
    END
    ```
    If the packet had a BRIEF, write that file and run `PY tools/run.py mark ID brief-done` in the same command.
+   Then always run `PY tools/run.py sync`. Without it the next run does not know what was sent. If it fails, run it once more.
 7. Finish with two lines: how many were sent and drafted, and what the user must do today (`my/TODAY.md`). Pass on any "tell
-   the user" line.
+   the user" line. If you have a push notification tool, send those two lines with it.
 
-If Gmail or the script fails, stop, say what failed, and send nothing by another route.
+If Gmail or the script fails, run `PY tools/run.py sync`, stop, say what failed (as a push notification if you can), and send nothing by another route.

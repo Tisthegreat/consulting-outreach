@@ -44,7 +44,7 @@ S = [
     P("What is automatic and what is not", h2),
     P("First emails and follow-ups are sent the next morning unless you delete the draft. Answers, thank-you notes and updates "
       "are never sent for you. Those are drafts for you to read, change and send."),
-    P("The app must be open and the computer awake. If it was off, the run starts when you next open the app."),
+    P("It runs in Claude's cloud, so your computer can be off. To see your list, ask Claude \"What's waiting?\" or open my/TODAY.md in your private GitHub repo."),
     PageBreak(),
     P("How each email is built", h1),
     P("The rules come from a managing director who gets 30 student emails a week, with changes for people you want to learn "
@@ -107,12 +107,12 @@ S = [
     *table([["You see", "Do this"],
             ["New emails are stopped: bounces", "Ask Claude which addresses failed. Say \"start again\" when you are happy."],
             ["No new people found", "The free search credits may be used up until next month. Or add firms or cities."],
-            ["Nothing ran this morning", "Check that the app was open. Open the task and press Run now."],
+            ["Nothing ran this morning", "Open claude.ai/code/routines, read the last run, then press Run now."],
             ["An email sounds wrong", "Tell Claude why. It saves the reason in voice.md."],
             ["You want to stop", "Say \"pause\"."]], [170, W - 170]),
     KeepTogether([P("Your data", h2),
-                  P("Your CV, contacts, keys and drafts stay in the <b>my</b> folder on your computer. They are not on GitHub, so "
-                    "copy that folder somewhere safe now and then. Claude, Composio, Gmail and the lookup tools see what they need "
+                  P("Your contacts, emails and CV facts are in your private GitHub repo, which only you and Claude can open. Your CV file "
+                    "stays on your computer. Your keys are never in the repo. Keep the repo private. Claude, GitHub, Composio, Gmail and the lookup tools see what they need "
                     "to do their part.")]),
 ]
 

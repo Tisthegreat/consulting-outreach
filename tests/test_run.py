@@ -1,5 +1,5 @@
 """Run: python -m unittest discover tests   (no network, no accounts, invented people)"""
-import contextlib, io, json, os, re, sys, tempfile, unittest
+import contextlib, io, json, os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 T = Path(tempfile.mkdtemp())
@@ -39,7 +39,7 @@ def someone(i=1, **kw):
                    url=f"https://www.linkedin.com/in/a{i}", text="Worked in a marine biology lab", more=[], status="pool"), **kw}
 
 
-REAL_SCORE, REAL_ADDRESS = run.voice.ai_score, run.address
+REAL_SCORE, REAL_ADDRESS, REAL_SEARCH = run.voice.ai_score, run.address, run.search
 
 
 class Case(unittest.TestCase):
@@ -224,9 +224,17 @@ class Setup(Case):
         self.assertEqual(run.cfg()["sign_off"], "Sam")
 
     def test_routines(self):
-        out = json.loads(quiet(run.routines, "07:15"))
-        self.assertEqual([x["cronExpression"] for x in out], ["15 7 * * 1-5", "0 18 * * 0"])
-
+        with self.assertRaises(SystemExit):
+            run.routines("07:15")
+        run.set_cfg(repo="sam/outreach")
+        daily, weekly = json.loads(quiet(run.routines, "07:15", "env_1"))
+        self.assertEqual(daily["cron_expression"], "CRON_TZ=America/New_York 15 7 * * 1-5")
+        c = daily["job_config"]["ccr"]
+        self.assertEqual((c["environment_id"], c["session_context"]["sources"][0]["git_repository"]["url"]),
+                         ("env_1", "https://github.com/sam/outreach"))
+        text = [x["job_config"]["ccr"]["events"][0]["data"]["message"]["content"] for x in (daily, weekly)]
+        self.assertIn("SEND list", text[0])
+        self.assertNotIn("SEND list", text[1], "the weekly run may not send")
 
 class Flow(Case):
     """Every step runs in the order prompts/daily.md gives."""
@@ -399,6 +407,100 @@ class Meeting(Case):
     def test_trip_changes_city(self):
         quiet(run.main, ["trip", "Manila", "2027-01-12", "2027-02-20"])
         self.assertIn("In person is possible: the user is in Manila", run.times(someone(city="Manila"), run.cfg()))
+
+
+class Cloud(Case):
+    """The laptop and the cloud run share one private repo."""
+
+    def setUp(self):
+        super().setUp()
+        self.old, self.http = (run.ROOT, run.MY), run.http
+        base = Path(tempfile.mkdtemp())
+        self.sh(base, "init", "-q", "--bare", "-b", "main", "origin.git")
+        self.sh(base, "clone", "-q", "origin.git", "laptop")
+        for f in ("config.example.json", "firms.json", ".gitignore"):
+            (base / "laptop" / f).write_bytes((self.old[0] / f).read_bytes())
+        self.sh(base / "laptop", "add", "-A")
+        self.sh(base / "laptop", "-c", "user.name=t", "-c", "user.email=t@x", "commit", "-qm", "code")
+        self.sh(base / "laptop", "push", "-q", "origin", "HEAD:main")
+        self.base = base
+        self.use("laptop")
+        quiet(run.init)
+        run.set_cfg(**CONF)
+
+    def tearDown(self):
+        run.ROOT, run.MY = self.old
+        run.http, run.CLOUD = self.http, False
+
+    def sh(self, where, *a):
+        return subprocess.run(["git", *a], cwd=where, check=True, capture_output=True, text=True).stdout
+
+    def use(self, name):
+        if not (self.base / name).exists():
+            self.sh(self.base, "clone", "-q", "origin.git", name)
+        run.ROOT, run.MY = self.base / name, self.base / name / "my"
+
+    def test_both_sides_share_the_tracker(self):
+        run.store("people.json", [someone()])
+        quiet(run.sync)
+        self.use("cloud")
+        self.assertEqual(run.cfg()["gmail_account"], "me@example.com")
+        run.store("people.json", [someone(status="sent")])
+        quiet(run.sync)
+        self.use("laptop")
+        quiet(run.block, "Bob Reyes")
+        quiet(run.sync)
+        self.assertEqual(run.load("people.json", [])[0]["status"], "sent")
+        self.use("cloud")
+        quiet(run.sync)
+        self.assertIn("bob reyes", run.block_list())
+
+    def test_keys_and_cv_are_never_saved(self):
+        (run.MY / "keys.env").write_text("HUNTER_API_KEY=secret123")
+        (run.MY / "cv.pdf").write_text("cv")
+        quiet(run.sync)
+        names = self.sh(self.base / "origin.git", "ls-tree", "-r", "--name-only", "main")
+        self.assertIn("my/config.json", names)
+        self.assertNotIn("keys.env", names)
+        self.assertNotIn("cv.pdf", names)
+        self.assertNotIn("secret123", self.sh(self.base / "origin.git", "log", "-p", "main"))
+
+    def test_public_repo_is_refused(self):
+        self.sh(run.ROOT, "remote", "set-url", "origin", "https://github.com/sam/outreach.git")
+        for answer in ({"private": False}, {"error": "HTTP 403"}):
+            run.http = lambda url, **k: answer
+            with self.assertRaises(SystemExit):
+                run.sync()
+        self.assertNotIn("my/", self.sh(run.ROOT, "ls-files"))
+        run.http = lambda url, **k: {"error": "HTTP 404"}
+        self.assertEqual(run.private_repo(), "sam/outreach")
+
+    def test_same_person_changed_twice_stops_the_run(self):
+        run.store("people.json", [someone()])
+        quiet(run.sync)
+        self.use("cloud")
+        run.store("people.json", [someone(status="sent")])
+        self.use("laptop")
+        run.store("people.json", [someone(status="closed")])
+        quiet(run.sync)
+        self.use("cloud")
+        with self.assertRaises(SystemExit):
+            run.sync()
+        self.assertEqual(run.load("people.json", [])[0]["status"], "sent", "nothing is lost")
+
+    def test_cloud_adds_no_key_itself(self):
+        run.CLOUD = True
+        seen = []
+
+        class Answer(io.BytesIO):
+            pass
+        real = run.urllib.request.urlopen
+        run.urllib.request.urlopen = lambda req, timeout: seen.append(dict(req.header_items())) or Answer(b'{"data": {"web": []}}')
+        try:
+            REAL_SEARCH("x")
+        finally:
+            run.urllib.request.urlopen = real
+        self.assertNotIn("Authorization", seen[0])
 
 
 if __name__ == "__main__":

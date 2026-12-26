@@ -7,8 +7,8 @@ when they reply. The aim is coffee chats and mentors.
 
 > Set this up for me: (link to this page)
 
-Claude asks you some questions, connects your email and creates the daily routine. Have your **CV** ready. Allow about 45
-minutes. After that you spend 15 to 20 minutes a day checking drafts and answering replies.
+Claude asks you some questions, connects your email and creates the daily routine. Have your **CV** ready. Allow about an
+hour. It then runs in Claude's cloud, so your computer can be off. After that you spend 15 to 20 minutes a day checking drafts and answering replies.
 
 `Guide.pdf` explains how it works and how to change it.
 
@@ -22,14 +22,21 @@ already answers. `tools/run.py doctor` always shows what is still missing, so ru
 
 **During setup**
 - Never ask for a password or key in chat. The user signs in and types keys into the file themselves.
-- Everything personal goes in `my/`, which git ignores.
+- Everything personal goes in `my/`. It is saved only to the user's own private repo, by `tools/run.py sync`. Keys never are.
 - Email nobody except the user. Tests go to their own address.
 - If a step fails, say so and offer the next best option.
 
 **1. Copy it.** If this is not Claude Code, tell the user to paste the link in the Code tab. Ask if they use Windows or a Mac.
 - On Windows, install Git for Windows if it is missing. The commands here need its Bash. On a Mac, use the built-in terminal.
 - Check for Python 3.10 or newer (`python`, `python3` or `py`) and install it if it is missing. Ask before installing anything.
-- Copy this repo with `git clone` into `Documents/outreach`.
+- Have them make a free GitHub account if they have none. Install the GitHub CLI (`gh`), then have them sign in with
+  `gh auth login --web --git-protocol https`, followed by `gh auth setup-git`.
+- Copy this repo with `git clone` into `Documents/outreach`. In that folder, make their own **private** copy. The cloud run
+  reads and saves there:
+  ```
+  git remote rename origin updates
+  gh repo create outreach --private --source . --remote origin --push
+  ```
 - Run `PY -m pip install -r requirements.txt`, then `PY tools/run.py init`. PY is the Python command that worked.
 
 **2. CV.** Ask them to upload it. Save a copy as `my/cv.pdf`. Pull out 5 to 10 facts, each with a number from the CV. At least 3 are needed. Where a good fact has no number, ask for it. Never make one up. Read the list back and
@@ -90,41 +97,57 @@ after its `=` and save.
 - **Apollo** has no key on its free plan, so the script cannot use it. Offer its Claude connector only for looking up one
   person by hand. Skip RocketReach, whose free plan gives about 5 lookups.
 
-Run `doctor` again until nothing needed is missing.
+Run `doctor` again until nothing needed is missing. If they added Lusha, add `LUSHA_API_KEY` to `cloud_keys` in
+`my/config.json`.
 
 **7. Test.** Nothing here reaches a real person. Run `tools/run.py today --setup`. Show the people it found and why each fits.
 Write 3 emails and check them with `tools/run.py check --test -`. That addresses them to the user, with TEST in the subject.
 Create those drafts in Gmail and do not run `save`. Ask what sounds wrong, save it in `my/voice.md`, and repeat until they are
 happy. Then ask them to delete the TEST drafts.
 
-**8. Routines.** Automatic sending is the standard. If the send test in step 5 passed, set `auto_send` to true, and tell them:
+**8. Cloud.** The routine runs in Claude's cloud, so it works with the computer off. Open each page and wait for the user.
+1. Run `PY tools/run.py sync`. It saves `my/` to their private repo, without the keys or the CV file.
+2. At claude.ai/code, have them connect GitHub and install the Claude GitHub App for the `outreach` repo only.
+3. There, have them create an environment named `Outreach` with **Limited** network access and **Allow package managers** on.
+   Under **Network secrets** they add each key. Only they type keys:
+
+   | Allowed website | Header name | Prefix | Value |
+   |---|---|---|---|
+   | `api.firecrawl.dev` | `Authorization` | `Bearer` | Firecrawl key |
+   | `api.hunter.io` | `X-API-KEY` | empty | Hunter key |
+   | `api.lusha.com` (optional) | `api_key` | empty | Lusha key |
+4. Check that Composio is connected at claude.ai/customize/connectors. The cloud run uses it for Gmail.
+
+**9. Routines.** Automatic sending is the standard. If the send test in step 5 passed, set `auto_send` to true, and tell them:
 first emails and follow-ups are sent by themselves at the next morning's run, unless they delete the draft. Answers to replies
-are only drafts, for them to read, change and send. Leave it false only if they ask for that. Ask what time
-they want it to run, and whether to use Sonnet, which uses less of their plan. Run `tools/run.py routines 08:30` with their
-time. It prints both routines, daily and weekly, with the right folder and Python command.
+are only drafts, for them to read, change and send. Leave it false only if they ask for that. Ask what time they want it to run.
 
-**Create both yourself. Do not ask the user to set them up.** Use the desktop app's scheduled tasks tool
-(`mcp__scheduled-tasks__create_scheduled_task`, found with ToolSearch if it is not loaded). Copy each one exactly as printed, and
-set its model to Sonnet if they chose it. If a routine with that name exists, update it, so there are never two. Then list the
-scheduled tasks and show the user both, with their next run times. Only if the tool is missing, walk them through the app's
-scheduled tasks page.
+**Create both routines yourself. Do not ask the user to set them up.** These are cloud scheduled tasks, not the desktop app's
+local ones, which need the computer on.
+- Use the `schedule` skill to find the id of the `Outreach` environment.
+- Run `PY tools/run.py routines 08:30 ENVIRONMENT_ID` with their time. It uses Sonnet, which uses less of their plan.
+- Create each printed item with `RemoteTrigger`, action `create`, the item as `body`. If one with that name exists, update it, so
+  there are never two.
+- Run `PY tools/run.py sync`, then show the user both, with their next run times and links.
+- On each task's page, have them remove every connector except Composio. Extra ones use more of their plan.
 
-Then have them press Run now on the daily one. This is a real first run: it writes up to 5 drafts for them to check, and sends
-none, because drafts wait at least 15 hours. Have them choose "always allow" for the script and Composio, so it does not stop
-to ask tomorrow. Say what that means: the routine can then send email without asking each time. The app must be open and the
-computer awake. A missed run catches up when the app opens.
+Then run the daily one now with `RemoteTrigger`, action `run`. This is a real first run: it writes up to 5 drafts and sends none,
+because drafts wait at least 15 hours. Read its log with `get_run_log`. Check that it searched, found addresses, made the drafts
+and ended with "Synced.". Fix anything that failed or stopped to ask for permission, and run it again. Do not finish setup until
+one cloud run has worked.
 
-**9. Check the cost.** For the first three runs, they read Settings > Usage before and after. If a run uses 5% or more of a
+**10. Check the cost.** For the first three runs, they read Settings > Usage before and after. If a run uses 5% or more of a
 session, lower `emails_per_day` and measure again. The first weeks send fewer emails, so check once more in week 3.
 
-Finish by telling them what happens tomorrow and that `my/TODAY.md` is the file to open.
+Finish by telling them what happens tomorrow. To see it, they ask Claude "What's waiting?" in this folder, or open
+`my/TODAY.md` in their private repo on GitHub, which also works on a phone.
 
 ---
 
 ## Things you can say
 | Say | Claude runs |
 |---|---|
-| "What's waiting?" | Opens `my/TODAY.md` |
+| "What's waiting?" | `sync`, then opens `my/TODAY.md` |
 | "Make number 2 shorter" | Rewrites the Gmail draft, keeping to RULES.md |
 | "Don't contact Sam" | `block` |
 | "Stop sending automatically" | Sets `auto_send` to false. Drafts are still written |

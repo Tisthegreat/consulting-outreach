@@ -19,6 +19,7 @@
  "follow_up_days": [4, 8],
  "mentor_update_days": 35,
  "auto_send": false,
+ "cloud_keys": ["FIRECRAWL_API_KEY", "HUNTER_API_KEY"],
  "review_hours": 15,
  "max_per_office_per_week": 2,
  "bounce_stop_percent": 3,
